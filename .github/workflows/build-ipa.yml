@@ -1,0 +1,89 @@
+name: Build MoneyTracker iPhone IPA & Run Security Tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      skip_tests:
+        description: "Skip Simulator unit tests for a faster 90-second IPA build"
+        required: false
+        default: false
+        type: boolean
+  push:
+    branches: [ main, master ]
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-package-ipa:
+    name: Build Unsigned iPhone IPA for Sideloadly / AltStore
+    runs-on: macos-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Verify Xcode Toolchain
+        run: xcodebuild -version
+
+      - name: Install XcodeGen & Generate Xcode Project
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen generate
+
+      - name: Run All 7 XCTest Suites on iOS Simulator
+        if: ${{ github.event.inputs.skip_tests != 'true' }}
+        run: |
+          SIM_ID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          data = json.load(sys.stdin).get("devices", {})
+          candidates = []
+          for runtime, devs in sorted(data.items(), reverse=True):
+              if "iOS" not in runtime:
+                  continue
+              for d in devs:
+                  if d.get("isAvailable") and "iPhone" in d.get("name", ""):
+                      candidates.append(d["udid"])
+          if not candidates:
+              sys.exit("No available iPhone simulator found")
+          print(candidates[0])
+          ')
+          echo "Running XCTests on iPhone Simulator UDID: $SIM_ID"
+          xcodebuild test \
+            -project MoneyTracker.xcodeproj \
+            -scheme MoneyTracker \
+            -destination "platform=iOS Simulator,id=$SIM_ID" \
+            CODE_SIGN_ENTITLEMENTS=""
+
+      - name: Build Release iPhone App (Unsigned for Sideloadly / AltStore on Windows)
+        run: |
+          # Free personal Apple IDs used with Sideloadly/AltStore cannot sign the paid-only
+          # com.apple.developer.default-data-protection entitlement; PersistenceController still
+          # enforces FileProtectionType.complete programmatically on disk via FileManager.
+          xcodebuild clean build \
+            -project MoneyTracker.xcodeproj \
+            -scheme MoneyTracker \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_ENTITLEMENTS=""
+
+      - name: Package MoneyTracker-William.ipa
+        run: |
+          rm -rf Payload MoneyTracker-William.ipa
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/MoneyTracker.app Payload/
+          zip -qry MoneyTracker-William.ipa Payload
+          ls -lh MoneyTracker-William.ipa
+
+      - name: Upload MoneyTracker-William.ipa Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MoneyTracker-William-iPhone-IPA
+          path: MoneyTracker-William.ipa
+          retention-days: 30
