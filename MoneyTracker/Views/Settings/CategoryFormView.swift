@@ -19,6 +19,10 @@ struct CategoryFormView: View {
     @State private var colorHex = "#007AFF"
     @State private var didInitialize = false
 
+    init(existing: Category?) {
+        self.existing = existing
+    }
+
     private static let colorPalette: [String] = [
         "#FF3B30", "#FF2D55", "#FF6B35", "#FF9500",
         "#FFCC00", "#34C759", "#00C7BE", "#30B0C7",

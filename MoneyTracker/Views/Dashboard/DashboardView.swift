@@ -14,6 +14,8 @@ struct DashboardView: View {
     @State private var viewModel = DashboardViewModel()
     @State private var showTransferSheet = false
 
+    init() {}
+
     private var currencyCode: String {
         environment.settings.currencyCode
     }

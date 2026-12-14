@@ -12,6 +12,8 @@ struct ReportsView: View {
 
     @State private var viewModel = ReportsViewModel()
 
+    init() {}
+
     private let kpiColumns = [
         GridItem(.flexible(), spacing: 12),
         GridItem(.flexible(), spacing: 12)

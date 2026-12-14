@@ -38,6 +38,8 @@ struct ImportExportView: View {
     @State private var showFileImporter = false
     @State private var decryptPassphrase = ""
 
+    init() {}
+
     private var allowedImportContentTypes: [UTType] {
         var types: [UTType] = [.commaSeparatedText, .plainText, .data]
         if let mtencType = UTType(filenameExtension: SecureExportService.fileExtension) {
@@ -454,6 +456,7 @@ struct ImportExportView: View {
 
 // MARK: - Share Sheet Wrapper
 
+@MainActor
 private struct ShareSheetView: UIViewControllerRepresentable {
     let fileURL: URL
     let onComplete: () -> Void

@@ -11,6 +11,8 @@ struct PersonalizationView: View {
 
     @State private var catalogViewModel = CatalogViewModel()
 
+    init() {}
+
     private let themeColumns: [GridItem] = [
         GridItem(.adaptive(minimum: 94), spacing: 12)
     ]

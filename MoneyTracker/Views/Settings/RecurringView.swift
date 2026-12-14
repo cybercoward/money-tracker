@@ -14,6 +14,8 @@ struct RecurringView: View {
     @State private var editingRule: RecurringRule?
     @State private var rulePendingDelete: RecurringRule?
 
+    init() {}
+
     private var activeRules: [RecurringRule] {
         rules.filter { $0.isActive && $0.nextDueDate() != nil }
     }

@@ -13,6 +13,8 @@ struct CategoriesView: View {
     @State private var editingCategory: Category?
     @State private var categoryPendingDelete: Category?
 
+    init() {}
+
     private var expenseCategories: [Category] {
         categories.filter { $0.kind == .expense }
     }

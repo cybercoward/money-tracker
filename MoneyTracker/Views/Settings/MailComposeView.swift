@@ -3,6 +3,7 @@ import SwiftData
 import MessageUI
 
 /// Wraps `MFMailComposeViewController` to attach an export file with zero financial figures in the body.
+@MainActor
 struct MailComposeView: UIViewControllerRepresentable {
     static var canSendMail: Bool {
         MFMailComposeViewController.canSendMail()

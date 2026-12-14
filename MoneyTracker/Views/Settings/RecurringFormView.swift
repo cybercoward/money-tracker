@@ -26,6 +26,10 @@ struct RecurringFormView: View {
     @State private var isSaving = false
     @State private var didInitialize = false
 
+    init(existing: RecurringRule?) {
+        self.existing = existing
+    }
+
     private var availableAccounts: [Account] {
         accounts.filter { !$0.isArchived || $0.id == existing?.account?.id }
     }

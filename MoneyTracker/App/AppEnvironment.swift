@@ -13,9 +13,10 @@ final class AppEnvironment {
 
     @ObservationIgnored private let presenter = NotificationPresenter()
 
-    init(settings: SettingsStore = SettingsStore()) {
-        self.settings = settings
-        self.auth = AuthService(settings: settings)
+    init(settings: SettingsStore? = nil) {
+        let resolvedSettings = settings ?? SettingsStore()
+        self.settings = resolvedSettings
+        self.auth = AuthService(settings: resolvedSettings)
         self.notifications = NotificationService()
         UNUserNotificationCenter.current().delegate = presenter
     }

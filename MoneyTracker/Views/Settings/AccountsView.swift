@@ -14,6 +14,8 @@ struct AccountsView: View {
     @State private var editingAccount: Account?
     @State private var accountPendingDelete: Account?
 
+    init() {}
+
     private var activeAccounts: [Account] {
         accounts.filter { !$0.isArchived }
     }

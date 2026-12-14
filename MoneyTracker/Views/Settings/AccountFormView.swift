@@ -21,6 +21,10 @@ struct AccountFormView: View {
     @State private var didInitialize = false
     @State private var showDeleteConfirmation = false
 
+    init(existing: Account?) {
+        self.existing = existing
+    }
+
     private let currencies = CurrencyCatalog.all()
 
     private var isCurrencyLocked: Bool {

@@ -16,7 +16,11 @@ struct PrivacyBlurModifier: ViewModifier {
     @Environment(\.scenePhase) private var scenePhase
     let blockScreenCapture: Bool
 
-    @State private var isScreenCaptured: Bool = Self.anyScreenCaptured()
+    @State private var isScreenCaptured: Bool = false
+
+    init(blockScreenCapture: Bool = true) {
+        self.blockScreenCapture = blockScreenCapture
+    }
 
     private var isCaptureBlocked: Bool {
         blockScreenCapture && isScreenCaptured
@@ -70,6 +74,7 @@ struct PrivacyBlurModifier: ViewModifier {
 }
 
 extension View {
+    @MainActor
     func privacyBlur(blockScreenCapture: Bool = true) -> some View {
         modifier(PrivacyBlurModifier(blockScreenCapture: blockScreenCapture))
     }
