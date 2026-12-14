@@ -2,12 +2,6 @@ name: Build MoneyTracker iPhone IPA & Run Security Tests
 
 on:
   workflow_dispatch:
-    inputs:
-      skip_tests:
-        description: "Skip Simulator unit tests for a faster 90-second IPA build"
-        required: false
-        default: false
-        type: boolean
   push:
     branches: [ main, master ]
 
@@ -15,9 +9,10 @@ permissions:
   contents: read
 
 jobs:
-  test-and-package-ipa:
-    name: Build Unsigned iPhone IPA for Sideloadly / AltStore
-    runs-on: macos-latest
+  # Job 1: Fast ~90-second Release iPhone IPA build on Intel macOS pool (bypasses GitHub arm64 queue!)
+  build-iphone-ipa:
+    name: Build Unsigned iPhone IPA (Fast Intel Pool)
+    runs-on: macos-15-intel
 
     steps:
       - name: Check out repository
@@ -33,8 +28,53 @@ jobs:
           fi
           xcodegen generate
 
-      - name: Run All 7 XCTest Suites on iOS Simulator
-        if: ${{ github.event.inputs.skip_tests != 'true' }}
+      - name: Build Release arm64 iPhone App (Unsigned for Sideloadly / AltStore)
+        run: |
+          xcodebuild clean build \
+            -project MoneyTracker.xcodeproj \
+            -scheme MoneyTracker \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            ARCHS="arm64" \
+            ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_ENTITLEMENTS=""
+
+      - name: Package MoneyTracker-William.ipa
+        run: |
+          rm -rf Payload MoneyTracker-William.ipa
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/MoneyTracker.app Payload/
+          zip -qry MoneyTracker-William.ipa Payload
+          ls -lh MoneyTracker-William.ipa
+
+      - name: Upload MoneyTracker-William.ipa Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MoneyTracker-William-iPhone-IPA
+          path: MoneyTracker-William.ipa
+          retention-days: 30
+
+  # Job 2: Runs all 7 XCTest suites in parallel without delaying your IPA download
+  run-security-tests:
+    name: Run All 7 XCTest Suites (Simulator)
+    runs-on: macos-15-intel
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen & Generate Xcode Project
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen generate
+
+      - name: Run All 7 XCTest Suites on iPhone Simulator
         run: |
           SIM_ID=$(xcrun simctl list devices available -j | python3 -c '
           import json, sys
@@ -56,34 +96,3 @@ jobs:
             -scheme MoneyTracker \
             -destination "platform=iOS Simulator,id=$SIM_ID" \
             CODE_SIGN_ENTITLEMENTS=""
-
-      - name: Build Release iPhone App (Unsigned for Sideloadly / AltStore on Windows)
-        run: |
-          # Free personal Apple IDs used with Sideloadly/AltStore cannot sign the paid-only
-          # com.apple.developer.default-data-protection entitlement; PersistenceController still
-          # enforces FileProtectionType.complete programmatically on disk via FileManager.
-          xcodebuild clean build \
-            -project MoneyTracker.xcodeproj \
-            -scheme MoneyTracker \
-            -configuration Release \
-            -sdk iphoneos \
-            -derivedDataPath build \
-            CODE_SIGN_IDENTITY="" \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGN_ENTITLEMENTS=""
-
-      - name: Package MoneyTracker-William.ipa
-        run: |
-          rm -rf Payload MoneyTracker-William.ipa
-          mkdir -p Payload
-          cp -R build/Build/Products/Release-iphoneos/MoneyTracker.app Payload/
-          zip -qry MoneyTracker-William.ipa Payload
-          ls -lh MoneyTracker-William.ipa
-
-      - name: Upload MoneyTracker-William.ipa Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: MoneyTracker-William-iPhone-IPA
-          path: MoneyTracker-William.ipa
-          retention-days: 30
